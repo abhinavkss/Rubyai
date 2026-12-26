@@ -1,0 +1,157 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidEmotion(emotion) {
+      return emotion in ['IDLE', 'HAPPY', 'THINKING', 'LISTENING', 'SPEAKING', 'SURPRISED'];
+    }
+
+    function isValidMemoryCategory(cat) {
+      return cat in ['PREFERENCE', 'PERSONAL', 'WORK', 'HABIT', 'GENERAL'];
+    }
+
+    function isValidCodeLanguage(lang) {
+      return lang in ['HTML', 'CSS', 'JAVASCRIPT', 'PYTHON', 'KOTLIN', 'OTHER'];
+    }
+
+    function isValidConversation(data, userId) {
+      return data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.lastMessagePreview is string && data.lastMessagePreview.size() <= 300 &&
+        data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 10000 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChatMessage(data, userId, conversationId) {
+      return data.userId == userId &&
+        data.conversationId == conversationId &&
+        data.role in ['USER', 'ASSISTANT'] &&
+        data.content is string && data.content.size() >= 1 && data.content.size() <= 16000 &&
+        isValidEmotion(data.emotion) &&
+        (!('actionSummary' in data) || data.actionSummary == null || (data.actionSummary is string && data.actionSummary.size() <= 300)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidRubyMemory(data, userId) {
+      return data.userId == userId &&
+        data.fact is string && data.fact.size() >= 1 && data.fact.size() <= 500 &&
+        isValidMemoryCategory(data.category) &&
+        data.approved is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCodeFile(data, userId) {
+      return data.userId == userId &&
+        data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 100 &&
+        isValidCodeLanguage(data.language) &&
+        data.content is string && data.content.size() <= 50000 &&
+        (!('explanation' in data) || data.explanation == null || (data.explanation is string && data.explanation.size() <= 4000)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/conversations/{conversationId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(conversationId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(conversationId) &&
+        incoming().keys().hasAll(['userId', 'title', 'lastMessagePreview', 'messageCount', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'title', 'lastMessagePreview', 'messageCount', 'createdAt', 'updatedAt']) &&
+        isValidConversation(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(conversationId) &&
+        isValidConversation(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'lastMessagePreview', 'messageCount', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(conversationId);
+
+      match /messages/{messageId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(conversationId) &&
+          isValidId(messageId) &&
+          incoming().keys().hasAll(['userId', 'conversationId', 'role', 'content', 'emotion', 'createdAt']) &&
+          incoming().keys().hasOnly(['userId', 'conversationId', 'role', 'content', 'emotion', 'actionSummary', 'createdAt']) &&
+          isValidChatMessage(incoming(), userId, conversationId);
+
+        // Chat messages are append-only immutable records
+        allow update: if false;
+
+        allow delete: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId);
+      }
+    }
+
+    match /users/{userId}/memories/{memoryId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(memoryId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(memoryId) &&
+        incoming().keys().hasAll(['userId', 'fact', 'category', 'approved', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'fact', 'category', 'approved', 'createdAt', 'updatedAt']) &&
+        isValidRubyMemory(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(memoryId) &&
+        isValidRubyMemory(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['fact', 'category', 'approved', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(memoryId);
+    }
+
+    match /users/{userId}/codeFiles/{fileId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(fileId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(fileId) &&
+        incoming().keys().hasAll(['userId', 'fileName', 'language', 'content', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'fileName', 'language', 'content', 'explanation', 'createdAt', 'updatedAt']) &&
+        isValidCodeFile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(fileId) &&
+        isValidCodeFile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['fileName', 'language', 'content', 'explanation', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(fileId);
+    }
+  }
+}

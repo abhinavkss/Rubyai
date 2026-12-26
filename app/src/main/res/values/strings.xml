@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">Ruby AI</string>
+    <string name="accessibility_service_label">Ruby AI Screen Navigation</string>
+    <string name="accessibility_service_description">Allows Ruby AI to press Back, Home, Recents, or scroll the screen only when you explicitly ask and confirm.</string>
+    <string name="ruby_avatar_description">Ruby AI animated holographic assistant avatar</string>
+    <string name="mic_button_description">Start or stop voice listening</string>
+    <string name="send_button_description">Send message to Ruby AI</string>
+    <string name="auth_tagline">Your Futuristic Neural Companion</string>
+    <string name="auth_subtitle">Speak naturally in Hinglish, Hindi, or English. Sync your conversations, approved memories, and code workspace securely.</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="error_no_internet">Please check your internet connection and try again.</string>
+    <string name="error_ai_timeout">Ruby took too long to respond. Please try again.</string>
+    <string name="error_mic_permission">Microphone permission is needed to talk to Ruby.</string>
+</resources>

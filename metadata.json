@@ -1,0 +1,6 @@
+{
+  "name": "Ruby AI",
+  "description": "Futuristic Jarvis-style female AI assistant with animated 3D avatar, natural Hinglish/Hindi/English voice, Gemini AI brain, coding assistant, and Android automation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

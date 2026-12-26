@@ -1,0 +1,169 @@
+{
+  "entities": {
+    "Conversation": {
+      "title": "Conversation",
+      "description": "A user-owned Ruby AI conversation thread with summary metadata.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID matching the parent path wildcard."
+        },
+        "title": {
+          "type": "string",
+          "description": "Short conversation title (1-120 chars)."
+        },
+        "lastMessagePreview": {
+          "type": "string",
+          "description": "Latest message preview snippet (0-300 chars)."
+        },
+        "messageCount": {
+          "type": "integer",
+          "description": "Total messages stored inside this conversation."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "title", "lastMessagePreview", "messageCount", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "A single message turn within a Ruby AI conversation.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "conversationId": {
+          "type": "string",
+          "description": "Parent conversation document ID."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["USER", "ASSISTANT"],
+          "description": "Message sender role."
+        },
+        "content": {
+          "type": "string",
+          "description": "Message text content (1-16000 chars)."
+        },
+        "emotion": {
+          "type": "string",
+          "enum": ["IDLE", "HAPPY", "THINKING", "LISTENING", "SPEAKING", "SURPRISED"],
+          "description": "Ruby avatar expression associated with this turn."
+        },
+        "actionSummary": {
+          "type": "string",
+          "description": "Optional summary of an executed device automation action."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "conversationId", "role", "content", "emotion", "createdAt"]
+    },
+    "RubyMemory": {
+      "title": "RubyMemory",
+      "description": "A long-term user memory fact approved by the user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "fact": {
+          "type": "string",
+          "description": "Remembered fact or preference (1-500 chars)."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["PREFERENCE", "PERSONAL", "WORK", "HABIT", "GENERAL"],
+          "description": "Memory classification category."
+        },
+        "approved": {
+          "type": "boolean",
+          "description": "Explicit user permission flag."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "fact", "category", "approved", "createdAt", "updatedAt"]
+    },
+    "CodeProjectFile": {
+      "title": "CodeProjectFile",
+      "description": "A code file authored or edited with Ruby Coding Assistant after user approval.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "fileName": {
+          "type": "string",
+          "description": "Filename with extension (1-100 chars)."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["HTML", "CSS", "JAVASCRIPT", "PYTHON", "KOTLIN", "OTHER"],
+          "description": "Source code language."
+        },
+        "content": {
+          "type": "string",
+          "description": "Source code text (0-50000 chars)."
+        },
+        "explanation": {
+          "type": "string",
+          "description": "Optional AI-generated explanation or review note."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "fileName", "language", "content", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "Per-user conversation threads."
+    },
+    "/users/{userId}/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Per-conversation message log."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/RubyMemory" },
+      "description": "Per-user long-term memories with explicit approval."
+    },
+    "/users/{userId}/codeFiles/{fileId}": {
+      "schema": { "$ref": "#/entities/CodeProjectFile" },
+      "description": "Per-user coding assistant project files."
+    }
+  }
+}
